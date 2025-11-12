@@ -4,22 +4,15 @@ const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
   ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
   : undefined;
 
-if (!admin.apps.length) {
-  if (serviceAccount) {
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
-    });
-  } else if (process.env.NODE_ENV === 'development') {
-    // Use emulators in development if service account is not available
-    process.env['FIREBASE_AUTH_EMULATOR_HOST'] = 'localhost:9099';
-    process.env['FIRESTORE_EMULATOR_HOST'] = 'localhost:8080';
-    admin.initializeApp({
-      projectId: 'lexichat', // A dummy project ID for emulators
-    });
-  } else {
-    // For production, we must have a service account
-    console.error('FIREBASE_SERVICE_ACCOUNT_KEY is not set in production.');
-  }
+// Solo inicializa si no hay aplicaciones existentes y hay una clave de servicio.
+if (!admin.apps.length && serviceAccount) {
+  admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount),
+  });
+} else if (!admin.apps.length) {
+    // Para el entorno de desarrollo de Studio, inicializamos sin credenciales
+    // ya que se basa en las credenciales predeterminadas de la aplicación.
+    admin.initializeApp();
 }
 
 export const auth = admin.apps.length ? admin.auth() : undefined;
