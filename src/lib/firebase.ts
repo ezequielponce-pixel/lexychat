@@ -6,7 +6,7 @@ import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: "makunahatata-9e958.firebaseapp.com",
   projectId: "makunahatata-9e958",
   storageBucket: "makunahatata-9e958.appspot.com",
@@ -22,7 +22,7 @@ const db = getFirestore(app);
 const functions = getFunctions(app);
 
 // If in development, connect to emulators
-if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
+if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
     // Check if emulators are already connected to avoid re-connecting on hot reloads
     // @ts-ignore
     if (!auth.emulatorConfig) {
