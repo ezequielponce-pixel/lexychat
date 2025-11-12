@@ -37,7 +37,6 @@ const transcribeAudioFlow = ai.defineFlow(
   },
   async input => {
     const llmResponse = await ai.generate({
-      model: 'gemini-pro',
       prompt: [
           {
               text: `Transcribe the following audio. If the audio contains pauses or is unclear, indicate it with "...". The main language is Spanish, but transcribe any other language you detect.`,
