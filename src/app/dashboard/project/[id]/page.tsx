@@ -1,13 +1,13 @@
 'use client';
 
+import React from 'react';
 import { doc } from 'firebase/firestore';
 import { useDoc, useFirestore, useUser, useMemoFirebase } from '@/firebase';
 import type { Project } from '@/lib/types';
-import { Loader2 } from 'lucide-react';
 import { TranscriptionEditor } from '@/components/project/transcription-editor';
 import { ChatView } from '@/components/project/chat-view';
 import { AnalysisView } from '@/components/project/analysis-view';
-import React from 'react';
+import { Progress } from '@/components/ui/progress';
 
 export default function ProjectPage({ params }: { params: { id: string } }) {
   const { user } = useUser();
@@ -20,16 +20,37 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
   }, [firestore, user, resolvedParams.id]);
 
   const { data: project, isLoading } = useDoc<Omit<Project, 'id'>>(projectRef);
+  const [progress, setProgress] = React.useState(0);
 
-  if (isLoading) {
+  React.useEffect(() => {
+    if (isLoading) {
+      setProgress(0);
+      const timer = setInterval(() => {
+        setProgress((prev) => {
+          if (prev >= 95) {
+            clearInterval(timer);
+            return prev;
+          }
+          return prev + 5;
+        });
+      }, 100);
+      return () => clearInterval(timer);
+    } else {
+      setProgress(100);
+    }
+  }, [isLoading]);
+
+  if (isLoading || !project) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex flex-col h-screen w-full items-center justify-center gap-4">
+        <p className="text-muted-foreground">Loading Project...</p>
+        <Progress value={progress} className="w-1/4" />
       </div>
     );
   }
 
-  if (!project) {
+
+  if (!project && !isLoading) {
     return <div className="text-center">Project not found.</div>;
   }
 
