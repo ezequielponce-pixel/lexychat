@@ -19,10 +19,7 @@ import {
 } from '@/components/ui/form';
 import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
 import { collection, serverTimestamp } from 'firebase/firestore';
-import { mockChat } from '@/lib/mock-data';
-import type { TranscriptionItem } from '@/lib/types';
 import { revalidateDashboard } from '@/lib/actions';
-import { GoogleDrivePicker } from '@/components/drive/google-drive-picker';
 
 const formSchema = z.object({
   name: z.string().min(3, { message: 'Project name must be at least 3 characters.' }),
@@ -32,7 +29,6 @@ export function NewProjectForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isCreating, setIsCreating] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
@@ -42,40 +38,18 @@ export function NewProjectForm() {
       name: '',
     },
   });
-  
-  const handleFileSelect = (fileName: string) => {
-    setSelectedFile(fileName);
-    toast({
-      title: `Archivo '${fileName}' seleccionado`,
-      description: "Listo para crear el proyecto.",
-    });
-  };
 
   async function createProject(name: string): Promise<string | null> {
     if (!user) {
       throw new Error('User not authenticated.');
     }
   
-    const originalChat = mockChat;
-    const audioPlaceholders = [...originalChat.matchAll(/<(.*?-AUDIO-.*?\.opus)>/g)];
-    
-    // Simulate transcription by pre-filling text
-    const transcriptions: TranscriptionItem[] = audioPlaceholders.map((match, index) => ({
-      id: match[1],
-      text: `(Simulated transcription for audio ${index + 1}) This is a placeholder text for the audio message.`,
-    }));
-    
-    let chatWithPlaceholders = originalChat;
-    audioPlaceholders.forEach(match => {
-      chatWithPlaceholders = chatWithPlaceholders.replace(match[0], `<${match[1]}>`);
-    });
-  
     const projectData = {
       userId: user.uid,
       name,
-      fileName: selectedFile,
-      originalChat: chatWithPlaceholders,
-      transcriptions,
+      fileName: 'Audio-based Project',
+      originalChat: '',
+      transcriptions: [],
       analysisResult: null,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -89,15 +63,6 @@ export function NewProjectForm() {
   }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!selectedFile) {
-      toast({
-        variant: 'destructive',
-        title: 'No file selected',
-        description: 'Please select a chat file to upload.',
-      });
-      return;
-    }
-
     if (!user && !isUserLoading) {
         toast({
             variant: 'destructive',
@@ -130,7 +95,7 @@ export function NewProjectForm() {
   }
 
   return (
-    <Form {...form}>
+     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
         <fieldset disabled={isCreating} className="space-y-6">
           <FormField
@@ -146,16 +111,8 @@ export function NewProjectForm() {
               </FormItem>
             )}
           />
-          
-          <div className="space-y-2">
-              <FormLabel>Chat Backup File</FormLabel>
-              <GoogleDrivePicker 
-                selectedFile={selectedFile}
-                onFileSelect={handleFileSelect}
-              />
-          </div>
 
-          <Button type="submit" className="w-full" disabled={isCreating || isUserLoading || !selectedFile}>
+          <Button type="submit" className="w-full" disabled={isCreating || isUserLoading}>
               Create Project
           </Button>
         </fieldset>

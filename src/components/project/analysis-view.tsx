@@ -24,13 +24,7 @@ export function AnalysisView({ project }: AnalysisViewProps) {
   const { user } = useUser();
 
   const getConsolidatedChat = () => {
-    let consolidated = project.originalChat;
-    project.transcriptions.forEach(item => {
-        const placeholder = `<${item.id}>`;
-        const transcriptionText = `[Transcripción de audio: ${item.text || '...'}]`;
-        consolidated = consolidated.replace(placeholder, transcriptionText);
-    });
-    return consolidated;
+    return project.originalChat || '';
   }
 
   const handleAnalysis = async () => {
@@ -38,9 +32,18 @@ export function AnalysisView({ project }: AnalysisViewProps) {
       toast({ variant: 'destructive', title: 'Not authenticated' });
       return;
     }
+    const consolidatedChat = getConsolidatedChat();
+    if (!consolidatedChat) {
+      toast({
+        variant: 'destructive',
+        title: 'Chat is Empty',
+        description: 'You must have a chat history to run the analysis.',
+      });
+      return;
+    }
+    
     setIsLoading(true);
     try {
-      const consolidatedChat = getConsolidatedChat();
       const result = await analyzeConsolidatedChat({ consolidatedChat });
       const newAnalysisResult = result.analysisResult;
       
@@ -117,7 +120,7 @@ export function AnalysisView({ project }: AnalysisViewProps) {
             <p>No analysis has been performed yet.</p>
           </div>
         )}
-        <Button onClick={handleAnalysis} disabled={isLoading} className="mt-4 w-full">
+        <Button onClick={handleAnalysis} disabled={isLoading || !project.originalChat} className="mt-4 w-full">
           {isLoading ? (
             <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing...</>
           ) : analysisResult ? (
