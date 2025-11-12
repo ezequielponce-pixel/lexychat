@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import type { Project } from '@/lib/types';
 import { FileText, Bot, Clock } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { DeleteProjectButton } from './delete-project-button';
 
 type ProjectCardProps = {
   project: Project;
@@ -18,7 +19,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
 
   return (
     <Card className="flex flex-col">
-      <CardHeader className="grid grid-cols-[1fr_110px] items-start gap-4 space-y-0">
+      <CardHeader className="grid grid-cols-[1fr_auto_auto] items-start gap-4 space-y-0">
         <div className="space-y-1">
           <CardTitle className="font-headline text-xl">
              <Link href={`/dashboard/project/${project.id}`} className="hover:underline">
@@ -30,10 +31,11 @@ export function ProjectCard({ project }: ProjectCardProps) {
           </CardDescription>
         </div>
         <div className="flex items-center justify-end space-x-1 rounded-md bg-transparent text-secondary-foreground">
-          <Button asChild variant="secondary" size="sm" className="w-full">
+          <Button asChild variant="secondary" size="sm">
             <Link href={`/dashboard/project/${project.id}`}>View</Link>
           </Button>
         </div>
+         <DeleteProjectButton projectId={project.id} />
       </CardHeader>
       <CardContent className="flex-grow space-y-4 text-sm text-muted-foreground">
         <div className="flex items-center">
