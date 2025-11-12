@@ -17,9 +17,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { auth, db } from '@/lib/firebase';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { useAuthState } from 'react-firebase-hooks/auth';
+import { useFirestore, useUser, addDocumentNonBlocking } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
 import { mockChat } from '@/lib/mock-data';
 import type { TranscriptionItem } from '@/lib/types';
 import { revalidateDashboard } from '@/lib/actions';
@@ -33,7 +32,8 @@ export function NewProjectForm() {
   const { toast } = useToast();
   const [isCreating, setIsCreating] = useState(false);
   const [fileSelected, setFileSelected] = useState(false);
-  const [user, loadingUser] = useAuthState(auth);
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -77,7 +77,9 @@ export function NewProjectForm() {
       updatedAt: serverTimestamp(),
     };
   
-    const projectRef = await addDoc(collection(db, 'projects'), projectData);
+    const projectRef = await addDocumentNonBlocking(collection(firestore, 'users', user.uid, 'chatProjects'), projectData);
+    if (!projectRef) return null;
+
     await revalidateDashboard();
     return projectRef.id;
   }
@@ -92,7 +94,7 @@ export function NewProjectForm() {
       return;
     }
 
-    if (!user && !loadingUser) {
+    if (!user && !isUserLoading) {
         toast({
             variant: 'destructive',
             title: 'Authentication Error',
@@ -149,7 +151,7 @@ export function NewProjectForm() {
             </Button>
         </div>
 
-        <Button type="submit" className="w-full" disabled={isCreating || loadingUser}>
+        <Button type="submit" className="w-full" disabled={isCreating || isUserLoading}>
           {isCreating ? (
             <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Creating...</>
           ) : (

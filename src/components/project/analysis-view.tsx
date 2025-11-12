@@ -9,8 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { analyzeConsolidatedChat } from '@/ai/flows/analyze-consolidated-chat';
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
+import { useFirestore, useUser, updateDocumentNonBlocking } from '@/firebase';
 
 type AnalysisViewProps = {
   project: Project;
@@ -20,6 +20,8 @@ export function AnalysisView({ project }: AnalysisViewProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<string | null>(project.analysisResult || null);
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
 
   const getConsolidatedChat = () => {
     let consolidated = project.originalChat;
@@ -32,14 +34,18 @@ export function AnalysisView({ project }: AnalysisViewProps) {
   }
 
   const handleAnalysis = async () => {
+    if (!user) {
+      toast({ variant: 'destructive', title: 'Not authenticated' });
+      return;
+    }
     setIsLoading(true);
     try {
       const consolidatedChat = getConsolidatedChat();
       const result = await analyzeConsolidatedChat({ consolidatedChat });
       const newAnalysisResult = result.analysisResult;
       
-      const projectRef = doc(db, 'projects', project.id);
-      await updateDoc(projectRef, {
+      const projectRef = doc(firestore, 'users', user.uid, 'chatProjects', project.id);
+      updateDocumentNonBlocking(projectRef, {
         analysisResult: newAnalysisResult,
         updatedAt: serverTimestamp(),
       });

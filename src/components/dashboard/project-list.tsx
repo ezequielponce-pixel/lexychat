@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
-import { useAuthState } from 'react-firebase-hooks/auth';
-import { db, auth } from '@/lib/firebase';
+import { useMemo } from 'react';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import type { Project } from '@/lib/types';
 import { ProjectCard } from './project-card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -23,36 +22,22 @@ const ProjectSkeleton = () => (
 );
 
 export function ProjectList() {
-  const [user, authLoading] = useAuthState(auth);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user, isUserLoading } = useUser();
+  const firestore = useFirestore();
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-
-    const q = query(
-      collection(db, 'projects'),
-      where('userId', '==', user.uid),
+  const projectsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(firestore, 'users', user.uid, 'chatProjects'),
       orderBy('createdAt', 'desc')
     );
+  }, [firestore, user]);
 
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const projectsData: Project[] = [];
-      querySnapshot.forEach((doc) => {
-        projectsData.push({ id: doc.id, ...doc.data() } as Project);
-      });
-      setProjects(projectsData);
-      setLoading(false);
-    });
+  const { data: projects, isLoading: loadingProjects } = useCollection<Omit<Project, 'id'>>(projectsQuery);
 
-    return () => unsubscribe();
-  }, [user, authLoading]);
+  const isLoading = isUserLoading || loadingProjects;
 
-  if (loading) {
+  if (isLoading) {
     return (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <ProjectSkeleton />
@@ -62,7 +47,7 @@ export function ProjectList() {
     );
   }
 
-  if (projects.length === 0) {
+  if (!projects || projects.length === 0) {
     return (
       <div
         className="flex flex-1 items-center justify-center rounded-lg border border-dashed shadow-sm"
@@ -83,7 +68,7 @@ export function ProjectList() {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {projects.map((project) => (
-        <ProjectCard key={project.id} project={project} />
+        <ProjectCard key={project.id} project={project as Project} />
       ))}
     </div>
   );

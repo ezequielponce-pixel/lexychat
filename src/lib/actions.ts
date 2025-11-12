@@ -1,8 +1,6 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-// Server-side admin SDK is removed to prevent initialization errors.
-// All Firebase operations will be handled on the client side.
 
 export async function revalidateDashboard() {
   revalidatePath('/dashboard');

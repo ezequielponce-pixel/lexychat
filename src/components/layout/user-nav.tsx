@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import type { User } from 'firebase/auth';
 import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase';
+import { useAuth } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +23,7 @@ type UserNavProps = {
 
 export function UserNav({ user }: UserNavProps) {
   const router = useRouter();
+  const auth = useAuth();
 
   const handleLogout = async () => {
     await signOut(auth);

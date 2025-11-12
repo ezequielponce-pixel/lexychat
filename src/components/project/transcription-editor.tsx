@@ -10,8 +10,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
-import { db } from '@/lib/firebase';
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { useFirestore, useUser, updateDocumentNonBlocking } from '@/firebase';
+import { doc, serverTimestamp } from 'firebase/firestore';
 
 type TranscriptionEditorProps = {
   project: Project;
@@ -21,6 +21,8 @@ export function TranscriptionEditor({ project }: TranscriptionEditorProps) {
   const [transcriptions, setTranscriptions] = useState<TranscriptionItem[]>(project.transcriptions || []);
   const [isSaving, setIsSaving] = useState(false);
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
 
   const handleTextChange = (id: string, text: string) => {
     setTranscriptions(current =>
@@ -29,10 +31,14 @@ export function TranscriptionEditor({ project }: TranscriptionEditorProps) {
   };
 
   const handleSave = async () => {
+    if (!user) {
+      toast({ variant: 'destructive', title: 'Not authenticated' });
+      return;
+    }
     setIsSaving(true);
     try {
-      const projectRef = doc(db, 'projects', project.id);
-      await updateDoc(projectRef, {
+      const projectRef = doc(firestore, 'users', user.uid, 'chatProjects', project.id);
+      updateDocumentNonBlocking(projectRef, {
         transcriptions,
         updatedAt: serverTimestamp(),
       });
