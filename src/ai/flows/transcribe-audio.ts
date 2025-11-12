@@ -37,7 +37,7 @@ const transcribeAudioFlow = ai.defineFlow(
   },
   async input => {
     const llmResponse = await ai.generate({
-      model: 'gemini-1.5-flash',
+      model: 'googleai/gemini-1.5-flash-latest',
       prompt: [
           {
               text: `Transcribe el siguiente audio. Si el audio contiene pausas o no es claro, indícalo con "...". El idioma principal es español, pero transcribe cualquier otro idioma que detectes.`,
