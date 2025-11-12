@@ -3,13 +3,15 @@
 import { useState } from 'react';
 import { Mic } from 'lucide-react';
 import type { Project, TranscriptionItem } from '@/lib/types';
-import { updateProjectTranscriptions } from '@/lib/actions';
+import { revalidateProjectPath } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { db } from '@/lib/firebase';
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 
 type TranscriptionEditorProps = {
   project: Project;
@@ -29,7 +31,12 @@ export function TranscriptionEditor({ project }: TranscriptionEditorProps) {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      await updateProjectTranscriptions(project.id, transcriptions);
+      const projectRef = doc(db, 'projects', project.id);
+      await updateDoc(projectRef, {
+        transcriptions,
+        updatedAt: serverTimestamp(),
+      });
+      await revalidateProjectPath(project.id);
       toast({
         title: 'Transcriptions Saved',
         description: 'Your changes have been saved successfully.',

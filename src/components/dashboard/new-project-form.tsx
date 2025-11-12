@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { createProject } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -18,6 +17,12 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { auth, db } from '@/lib/firebase';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { mockChat } from '@/lib/mock-data';
+import type { TranscriptionItem } from '@/lib/types';
+import { revalidateDashboard } from '@/lib/actions';
 
 const formSchema = z.object({
   name: z.string().min(3, { message: 'Project name must be at least 3 characters.' }),
@@ -28,6 +33,7 @@ export function NewProjectForm() {
   const { toast } = useToast();
   const [isCreating, setIsCreating] = useState(false);
   const [fileSelected, setFileSelected] = useState(false);
+  const [user, loadingUser] = useAuthState(auth);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -37,13 +43,44 @@ export function NewProjectForm() {
   });
 
   const handleSimulatedUpload = () => {
-    // In a real app, this would open the Google Drive Picker.
     setFileSelected(true);
     toast({
       title: "File 'backup.txt' selected",
       description: "This is a simulated file selection from Google Drive.",
     });
   };
+
+  async function createProject(name: string): Promise<string | null> {
+    if (!user) {
+      throw new Error('User not authenticated.');
+    }
+  
+    const originalChat = mockChat;
+    const audioPlaceholders = [...originalChat.matchAll(/<(.*?-AUDIO-.*?\.opus)>/g)];
+    const transcriptions: TranscriptionItem[] = audioPlaceholders.map(match => ({
+      id: match[1],
+      text: '',
+    }));
+    
+    let chatWithPlaceholders = originalChat;
+    audioPlaceholders.forEach(match => {
+      chatWithPlaceholders = chatWithPlaceholders.replace(match[0], `<${match[1]}>`);
+    });
+  
+    const projectData = {
+      userId: user.uid,
+      name,
+      originalChat: chatWithPlaceholders,
+      transcriptions,
+      analysisResult: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+  
+    const projectRef = await addDoc(collection(db, 'projects'), projectData);
+    await revalidateDashboard();
+    return projectRef.id;
+  }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!fileSelected) {
@@ -53,6 +90,15 @@ export function NewProjectForm() {
         description: 'Please select a chat file to upload.',
       });
       return;
+    }
+
+    if (!user && !loadingUser) {
+        toast({
+            variant: 'destructive',
+            title: 'Authentication Error',
+            description: 'You must be logged in to create a project.',
+        });
+        return;
     }
 
     setIsCreating(true);
@@ -103,7 +149,7 @@ export function NewProjectForm() {
             </Button>
         </div>
 
-        <Button type="submit" className="w-full" disabled={isCreating}>
+        <Button type="submit" className="w-full" disabled={isCreating || loadingUser}>
           {isCreating ? (
             <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Creating...</>
           ) : (

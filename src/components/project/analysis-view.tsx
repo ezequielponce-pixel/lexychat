@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import { Bot, Loader2, Sparkles } from 'lucide-react';
 import type { Project } from '@/lib/types';
-import { runAiAnalysis } from '@/lib/actions';
+import { revalidateProjectPath } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { analyzeConsolidatedChat } from '@/ai/flows/analyze-consolidated-chat';
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 type AnalysisViewProps = {
   project: Project;
@@ -32,8 +35,18 @@ export function AnalysisView({ project }: AnalysisViewProps) {
     setIsLoading(true);
     try {
       const consolidatedChat = getConsolidatedChat();
-      const result = await runAiAnalysis(project.id, consolidatedChat);
-      setAnalysisResult(result);
+      const result = await analyzeConsolidatedChat({ consolidatedChat });
+      const newAnalysisResult = result.analysisResult;
+      
+      const projectRef = doc(db, 'projects', project.id);
+      await updateDoc(projectRef, {
+        analysisResult: newAnalysisResult,
+        updatedAt: serverTimestamp(),
+      });
+      
+      setAnalysisResult(newAnalysisResult);
+      await revalidateProjectPath(project.id);
+      
       toast({
         title: 'Analysis Complete',
         description: 'The AI has finished analyzing the chat.',
