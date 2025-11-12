@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the ChatConsolidator application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        }
+      },
+      "required": [
+        "id",
+        "email"
+      ]
+    },
+    "ChatProject": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChatProject",
+      "type": "object",
+      "description": "Represents a chat processing project, including the uploaded file and analysis results.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the chat project entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created this project. (Relationship: User 1:N ChatProject)"
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Name of the uploaded WhatsApp backup file."
+        },
+        "uploadDate": {
+          "type": "string",
+          "description": "Date and time when the file was uploaded.",
+          "format": "date-time"
+        },
+        "consolidatedChatText": {
+          "type": "string",
+          "description": "The consolidated chat text (original + transcriptions)."
+        },
+        "aiAnalysisResult": {
+          "type": "string",
+          "description": "Result of the AI analysis on the consolidated chat text."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "fileName",
+        "uploadDate",
+        "consolidatedChatText",
+        "aiAnalysisResult"
+      ]
+    },
+    "AudioTranscription": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AudioTranscription",
+      "type": "object",
+      "description": "Represents a single audio transcription within a chat project.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the audio transcription entity."
+        },
+        "chatProjectId": {
+          "type": "string",
+          "description": "Reference to the ChatProject this transcription belongs to. (Relationship: ChatProject 1:N AudioTranscription)"
+        },
+        "audioFileName": {
+          "type": "string",
+          "description": "Name of the original audio file."
+        },
+        "transcribedText": {
+          "type": "string",
+          "description": "The transcribed text from the audio file."
+        },
+        "transcriptionTimestamp": {
+          "type": "string",
+          "description": "Timestamp indicating the position of this transcription in the chat timeline.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "chatProjectId",
+        "audioFileName",
+        "transcribedText",
+        "transcriptionTimestamp"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles.  This collection uses path-based ownership for user privacy.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user.  This is the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/chatProjects/{chatProjectId}",
+        "definition": {
+          "entityName": "ChatProject",
+          "schema": {
+            "$ref": "#/backend/entities/ChatProject"
+          },
+          "description": "Stores chat projects for each user. Includes denormalized 'userId' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user (owner of the chat project)."
+            },
+            {
+              "name": "chatProjectId",
+              "description": "The unique identifier for the chat project."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/chatProjects/{chatProjectId}/audioTranscriptions/{audioTranscriptionId}",
+        "definition": {
+          "entityName": "AudioTranscription",
+          "schema": {
+            "$ref": "#/backend/entities/AudioTranscription"
+          },
+          "description": "Stores audio transcriptions for each chat project.  Authorization is inherited from the parent ChatProject.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user (owner of the chat project)."
+            },
+            {
+              "name": "chatProjectId",
+              "description": "The unique identifier for the chat project."
+            },
+            {
+              "name": "audioTranscriptionId",
+              "description": "The unique identifier for the audio transcription."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support the ChatConsolidator application, focusing on secure user data management, efficient querying, and scalability. The structure emphasizes authorization independence to ensure robust security rules and atomic operations. User data is stored under the `/users/{userId}` path, creating a clear ownership model for all user-related data. Chat projects and audio transcriptions are nested under the user's document to maintain data locality and simplify access control. This structure avoids `get()` calls in security rules by denormalizing authorization data where needed. Specifically, each chat project includes the `userId` of its owner, ensuring that access control can be determined independently of other documents. This design also facilitates the required QAPs. The segregation of data into user-specific subcollections allows for efficient listing of a user's projects. The use of path-based ownership provides a secure way to list only the projects owned by the currently authenticated user."
+  }
+}

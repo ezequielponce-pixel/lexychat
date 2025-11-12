@@ -1,0 +1,114 @@
+/**
+ * @fileoverview Firestore Security Rules for ChatConsolidator application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model.  Each user has full control over their own data,
+ * while preventing access to other users' data. Data is namespaced under the `/users/{userId}` path to
+ * simplify access control and ensure data privacy.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information.
+ * - /users/{userId}/chatProjects/{chatProjectId}: Stores chat projects owned by a specific user.
+ * - /users/{userId}/chatProjects/{chatProjectId}/audioTranscriptions/{audioTranscriptionId}: Stores audio transcriptions
+ *   associated with a chat project.
+ *
+ * Key Security Decisions:
+ * - Users can only read and write their own user documents.
+ * - Users can only create, read, update, and delete chat projects they own.
+ * - Users can only create, read, update, and delete audio transcriptions associated with their chat projects.
+ * - Listing other user's data is disallowed to protect user privacy.
+ *
+ * Denormalization for Authorization:
+ * - ChatProject documents include a 'userId' field to easily verify ownership without additional reads.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Controls access to user profile documents.
+     * @path /users/{userId}
+     * @allow (create) Authenticated user can create their own profile if the userId matches their auth UID.
+     * @allow (get, update, delete, list) Authenticated user can access their own profile.
+     * @deny (create) Authenticated user cannot create a profile with a different userId.
+     * @deny (get, update, delete, list) Authenticated user cannot access another user's profile.
+     * @principle Enforces document ownership and validates relational integrity.
+     */
+    match /users/{userId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Controls access to chat project documents.
+     * @path /users/{userId}/chatProjects/{chatProjectId}
+     * @allow (create) Authenticated user can create a chat project in their own user document.
+     * @allow (get, update, delete, list) Authenticated user can access chat projects within their own user document.
+     * @deny (create) Authenticated user cannot create a chat project in another user's document.
+     * @deny (get, update, delete, list) Authenticated user cannot access chat projects in another user's document.
+     * @principle Enforces document ownership and validates relational integrity.
+     */
+    match /users/{userId}/chatProjects/{chatProjectId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Controls access to audio transcription documents.
+     * @path /users/{userId}/chatProjects/{chatProjectId}/audioTranscriptions/{audioTranscriptionId}
+     * @allow (create) Authenticated user can create audio transcriptions within their own chat project.
+     * @allow (get, update, delete, list) Authenticated user can access audio transcriptions within their own chat project.
+     * @deny (create) Authenticated user cannot create audio transcriptions in another user's chat project.
+     * @deny (get, update, delete, list) Authenticated user cannot access audio transcriptions in another user's chat project.
+     * @principle Enforces document ownership and validates relational integrity.
+     */
+    match /users/{userId}/chatProjects/{chatProjectId}/audioTranscriptions/{audioTranscriptionId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+      
+      function isExistingOwner(userId) {
+          return isOwner(userId) && resource != null;
+      }
+
+      allow create: if isSignedIn() && isOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}
