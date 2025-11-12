@@ -16,7 +16,7 @@ export function Header({ user }: HeaderProps) {
           className="flex items-center gap-2 text-lg font-semibold md:text-base"
         >
           <Icons.logo className="h-6 w-6 text-primary" />
-          <span className="font-headline text-xl">ChatConsolidator</span>
+          <span className="font-headline text-xl">LexiChat</span>
         </Link>
       </nav>
       <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">

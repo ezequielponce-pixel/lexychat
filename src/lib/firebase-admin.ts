@@ -10,7 +10,7 @@ if (!admin.apps.length) {
     process.env['FIREBASE_AUTH_EMULATOR_HOST'] = 'localhost:9099';
     process.env['FIRESTORE_EMULATOR_HOST'] = 'localhost:8080';
     admin.initializeApp({
-      projectId: 'demo-chat-consolidator', // A dummy project ID for emulators
+      projectId: 'makunahatata-9e958', // A dummy project ID for emulators
     });
   } else {
     // Use production services
