@@ -42,11 +42,16 @@ export function TranscriptionEditor({ project }: TranscriptionEditorProps) {
   const handleFileSelectAndTranscribe = async (id: string, file: File) => {
     if (!file) return;
 
-    if (!file.type.startsWith('audio/')) {
+    // Allow .opus files and other common audio formats even if MIME type is not perfect
+    const allowedExtensions = ['.opus', '.mp3', '.wav', '.m4a', '.ogg'];
+    const fileExtension = file.name.substring(file.name.lastIndexOf('.'));
+    const isValidAudio = file.type.startsWith('audio/') || allowedExtensions.includes(fileExtension);
+
+    if (!isValidAudio) {
         toast({
             variant: 'destructive',
             title: 'Invalid File Type',
-            description: 'Please select a valid audio file.',
+            description: 'Please select a valid audio file (e.g., .opus, .mp3, .wav).',
         });
         return;
     }
@@ -156,7 +161,7 @@ export function TranscriptionEditor({ project }: TranscriptionEditorProps) {
                 ref={el => fileInputRefs.current[index] = el}
                 onChange={(e) => e.target.files && handleFileSelectAndTranscribe(item.id, e.target.files[0])}
                 className="hidden"
-                accept="audio/*"
+                accept="audio/*,.opus"
                 />
               <Button
                 variant="outline"
