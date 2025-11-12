@@ -11,7 +11,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 async function getUserId() {
   const authorization = headers().get('Authorization');
-  if (authorization?.startsWith('Bearer ')) {
+  if (authorization?.startsWith('Bearer ') && auth) {
     const idToken = authorization.split('Bearer ')[1];
     try {
       const decodedToken = await auth.verifyIdToken(idToken);
@@ -28,6 +28,9 @@ export async function createProject(name: string): Promise<string | null> {
   const userId = await getUserId();
   if (!userId) {
     throw new Error('User not authenticated.');
+  }
+  if (!db) {
+    throw new Error('Firestore is not initialized.');
   }
 
   const originalChat = mockChat;
@@ -64,6 +67,9 @@ export async function updateProjectTranscriptions(projectId: string, transcripti
     if (!userId) {
         throw new Error('User not authenticated.');
     }
+    if (!db) {
+        throw new Error('Firestore is not initialized.');
+    }
 
     const projectRef = db.collection('projects').doc(projectId);
     const doc = await projectRef.get();
@@ -84,6 +90,9 @@ export async function runAiAnalysis(projectId: string, consolidatedChat: string)
     const userId = await getUserId();
     if (!userId) {
         throw new Error('User not authenticated.');
+    }
+    if (!db) {
+        throw new Error('Firestore is not initialized.');
     }
 
     const projectRef = db.collection('projects').doc(projectId);
