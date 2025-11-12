@@ -9,6 +9,7 @@ export type Project = {
   id: string;
   userId: string;
   name: string;
+  fileName: string;
   originalChat: string;
   transcriptions: TranscriptionItem[];
   analysisResult: string | null;

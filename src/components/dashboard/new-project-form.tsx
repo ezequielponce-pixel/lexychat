@@ -22,6 +22,7 @@ import { collection, serverTimestamp } from 'firebase/firestore';
 import { mockChat } from '@/lib/mock-data';
 import type { TranscriptionItem } from '@/lib/types';
 import { revalidateDashboard } from '@/lib/actions';
+import { GoogleDrivePicker } from '@/components/drive/google-drive-picker';
 
 const formSchema = z.object({
   name: z.string().min(3, { message: 'Project name must be at least 3 characters.' }),
@@ -31,7 +32,7 @@ export function NewProjectForm() {
   const router = useRouter();
   const { toast } = useToast();
   const [isCreating, setIsCreating] = useState(false);
-  const [fileSelected, setFileSelected] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
 
@@ -41,12 +42,12 @@ export function NewProjectForm() {
       name: '',
     },
   });
-
-  const handleSimulatedUpload = () => {
-    setFileSelected(true);
+  
+  const handleFileSelect = (fileName: string) => {
+    setSelectedFile(fileName);
     toast({
-      title: "File 'backup.txt' selected",
-      description: "This is a simulated file selection from Google Drive.",
+      title: `Archivo '${fileName}' seleccionado`,
+      description: "Listo para crear el proyecto.",
     });
   };
 
@@ -70,6 +71,7 @@ export function NewProjectForm() {
     const projectData = {
       userId: user.uid,
       name,
+      fileName: selectedFile,
       originalChat: chatWithPlaceholders,
       transcriptions,
       analysisResult: null,
@@ -85,7 +87,7 @@ export function NewProjectForm() {
   }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!fileSelected) {
+    if (!selectedFile) {
       toast({
         variant: 'destructive',
         title: 'No file selected',
@@ -145,10 +147,10 @@ export function NewProjectForm() {
         
         <div className="space-y-2">
             <FormLabel>Chat Backup File</FormLabel>
-            <Button type="button" variant="outline" className="w-full" onClick={handleSimulatedUpload}>
-                <UploadCloud className="mr-2 h-4 w-4" />
-                {fileSelected ? "WhatsApp-Chat.txt" : "Select file from Google Drive (Simulated)"}
-            </Button>
+            <GoogleDrivePicker 
+              selectedFile={selectedFile}
+              onFileSelect={handleFileSelect}
+            />
         </div>
 
         <Button type="submit" className="w-full" disabled={isCreating || isUserLoading}>
