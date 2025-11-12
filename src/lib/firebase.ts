@@ -5,18 +5,13 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "makunahatata-9e958.firebaseapp.com",
-  projectId: "makunahatata-9e958",
-  storageBucket: "makunahatata-9e958.appspot.com",
-  messagingSenderId: "337477116389",
-  appId: "1:337477116389:web:5d76d3765e68369680373d"
+  "projectId": "studio-122375415-cd65a",
+  "appId": "1:308733026345:web:201f1f23fdbdccb4c17c38",
+  "apiKey": "AIzaSyAf9-pXoBp2pQtEpzKky1fJjBEXRu4q9Mg",
+  "authDomain": "studio-122375415-cd65a.firebaseapp.com",
+  "measurementId": "",
+  "messagingSenderId": "308733026345"
 };
-
-// This is a placeholder and will be replaced by the correct API key by the system.
-if (firebaseConfig.apiKey === 'YOUR_API_KEY' && process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
-  firebaseConfig.apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-}
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 
