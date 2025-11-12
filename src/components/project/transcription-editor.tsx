@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Mic } from 'lucide-react';
+import { Mic, Loader2 } from 'lucide-react';
 import type { Project, TranscriptionItem } from '@/lib/types';
 import { revalidateProjectPath } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
 import { useFirestore, useUser, updateDocumentNonBlocking } from '@/firebase';
 import { doc, serverTimestamp } from 'firebase/firestore';
 
