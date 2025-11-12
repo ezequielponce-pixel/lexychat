@@ -8,7 +8,7 @@ import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, UploadCloud } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import {
   Form,
   FormControl,
@@ -58,9 +58,11 @@ export function NewProjectForm() {
   
     const originalChat = mockChat;
     const audioPlaceholders = [...originalChat.matchAll(/<(.*?-AUDIO-.*?\.opus)>/g)];
-    const transcriptions: TranscriptionItem[] = audioPlaceholders.map(match => ({
+    
+    // Simulate transcription by pre-filling text
+    const transcriptions: TranscriptionItem[] = audioPlaceholders.map((match, index) => ({
       id: match[1],
-      text: '',
+      text: `(Simulated transcription for audio ${index + 1}) This is a placeholder text for the audio message.`,
     }));
     
     let chatWithPlaceholders = originalChat;
@@ -123,43 +125,46 @@ export function NewProjectForm() {
         title: 'Error Creating Project',
         description: error.message || 'An unexpected error occurred.',
       });
-    } finally {
-      setIsCreating(false);
+       setIsCreating(false);
     }
   }
 
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Project Name</FormLabel>
-              <FormControl>
-                <Input placeholder="e.g., Case #123 Analysis" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        
-        <div className="space-y-2">
-            <FormLabel>Chat Backup File</FormLabel>
-            <GoogleDrivePicker 
-              selectedFile={selectedFile}
-              onFileSelect={handleFileSelect}
-            />
-        </div>
+        <fieldset disabled={isCreating} className="space-y-6">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Project Name</FormLabel>
+                <FormControl>
+                  <Input placeholder="e.g., Case #123 Analysis" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <div className="space-y-2">
+              <FormLabel>Chat Backup File</FormLabel>
+              <GoogleDrivePicker 
+                selectedFile={selectedFile}
+                onFileSelect={handleFileSelect}
+              />
+          </div>
 
-        <Button type="submit" className="w-full" disabled={isCreating || isUserLoading}>
-          {isCreating ? (
-            <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Creating...</>
-          ) : (
-            'Create Project'
-          )}
-        </Button>
+          <Button type="submit" className="w-full" disabled={isCreating || isUserLoading || !selectedFile}>
+              Create Project
+          </Button>
+        </fieldset>
+         {isCreating && (
+          <div className="flex items-center justify-center gap-2 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" />
+            <p>Creating your project, please wait...</p>
+          </div>
+        )}
       </form>
     </Form>
   );
