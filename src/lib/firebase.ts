@@ -6,12 +6,12 @@ import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "YOUR_API_KEY",
+  authDomain: "makunahatata-9e958.firebaseapp.com",
+  projectId: "makunahatata-9e958",
+  storageBucket: "makunahatata-9e958.appspot.com",
+  messagingSenderId: "337477116389",
+  appId: "1:337477116389:web:5d76d3765e68369680373d"
 };
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
@@ -21,7 +21,7 @@ const db = getFirestore(app);
 const functions = getFunctions(app);
 
 // If in development, connect to emulators
-if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined' && process.env.NEXT_PUBLIC_USE_EMULATORS === 'true') {
     // Check if emulators are already connected to avoid re-connecting on hot reloads
     // @ts-ignore
     if (!auth.emulatorConfig) {
