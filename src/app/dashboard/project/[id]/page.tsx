@@ -7,15 +7,17 @@ import { Loader2 } from 'lucide-react';
 import { TranscriptionEditor } from '@/components/project/transcription-editor';
 import { ChatView } from '@/components/project/chat-view';
 import { AnalysisView } from '@/components/project/analysis-view';
+import React from 'react';
 
 export default function ProjectPage({ params }: { params: { id: string } }) {
   const { user } = useUser();
   const firestore = useFirestore();
+  const resolvedParams = React.use(params);
 
   const projectRef = useMemoFirebase(() => {
     if (!user) return null;
-    return doc(firestore, 'users', user.uid, 'chatProjects', params.id);
-  }, [firestore, user, params.id]);
+    return doc(firestore, 'users', user.uid, 'chatProjects', resolvedParams.id);
+  }, [firestore, user, resolvedParams.id]);
 
   const { data: project, isLoading } = useDoc<Omit<Project, 'id'>>(projectRef);
 
@@ -31,7 +33,7 @@ export default function ProjectPage({ params }: { params: { id: string } }) {
     return <div className="text-center">Project not found.</div>;
   }
 
-  const fullProject = { ...project, id: params.id } as Project;
+  const fullProject = { ...project, id: resolvedParams.id } as Project;
 
   return (
     <div className="mx-auto grid max-w-6xl flex-1 auto-rows-max gap-4">
