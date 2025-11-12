@@ -30,6 +30,27 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "Authorization",
+            value: "", // This will be replaced by the client
+          },
+        ],
+      },
+    ];
+  },
+  experimental: {
+    serverActions: {
+      // This is necessary to allow the client to forward the Authorization header
+      // to the server actions.
+      allowedForwardedHosts: ['localhost:9002'],
+      allowedOrigins: ['localhost:9002'],
+    },
+  },
 };
 
 export default nextConfig;
